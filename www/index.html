@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Depth Clock">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<title>Depth Clock – Glass Wallpaper Studio</title>
+<meta name="claude:search" content="A free wallpaper studio. Upload any photo, paint the subject, and an iOS-style Liquid Glass clock appears behind it like the iPhone depth effect lock screen. Choose glass, solid glass, solid, outline, gradient or neon clock styles, fonts and positions, then save a phone-sized PNG wallpaper.">
+<style>
+:root{--bg:#f2f2f7;--card:rgba(255,255,255,.72);--tx:#1c1c1e;--sub:#6e6e73;--line:rgba(60,60,67,.18);--acc:#0a84ff;--seg:rgba(118,118,128,.14);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--card:rgba(44,44,46,.7);--tx:#f5f5f7;--sub:#98989f;--line:rgba(235,235,245,.16);--seg:rgba(118,118,128,.3)}}
+:root[data-theme="dark"]{--bg:#000;--card:rgba(44,44,46,.7);--tx:#f5f5f7;--sub:#98989f;--line:rgba(235,235,245,.16);--seg:rgba(118,118,128,.3)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 -apple-system,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.app{max-width:1000px;margin:0 auto;padding:14px;display:grid;gap:14px}
+@media(min-width:820px){.app{grid-template-columns:minmax(300px,380px) 1fr;align-items:start}.stage{position:sticky;top:14px}}
+h1{font-size:22px;margin:4px 2px 0;letter-spacing:-.4px}
+.stage{display:grid;gap:10px;justify-items:center}
+canvas{width:100%;max-width:340px;height:auto;border-radius:34px;box-shadow:0 20px 50px rgba(0,0,0,.35);touch-action:none;background:#222;border:6px solid #111}
+.row{display:flex;gap:8px;width:100%;max-width:340px}
+button{font:inherit;border:0;border-radius:14px;padding:11px 14px;background:var(--seg);color:var(--tx);cursor:pointer;flex:1;font-weight:600}
+button.p{background:var(--acc);color:#fff}
+.panel{background:var(--card);border-radius:24px;padding:14px;border:1px solid var(--line)}
+.tabs{display:flex;background:var(--seg);border-radius:12px;padding:3px;margin-bottom:12px}
+.tabs button{background:none;padding:8px;border-radius:10px;font-size:14px}
+.tabs button.on{background:var(--bg);box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.f{display:grid;gap:6px;margin:0 0 14px}
+.f label{font-size:12px;color:var(--sub);text-transform:uppercase;letter-spacing:.5px;display:flex;justify-content:space-between}
+.seg{display:flex;background:var(--seg);border-radius:10px;padding:2px;flex-wrap:wrap}
+.seg button{padding:7px 6px;font-size:13px;border-radius:8px;background:none;min-width:0}
+.seg button.on{background:var(--bg);box-shadow:0 1px 3px rgba(0,0,0,.25)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+input[type=color]{width:100%;height:38px;border:0;border-radius:10px;background:none;padding:0}
+input[type=time]{font:inherit;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--tx)}
+.tg{display:flex;justify-content:space-between;align-items:center}
+.tg input{width:46px;height:28px;appearance:none;background:var(--seg);border-radius:14px;position:relative;transition:.2s}
+.tg input:before{content:"";position:absolute;left:2px;top:2px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.tg input:checked{background:#34c759}.tg input:checked:before{left:20px}
+.note{font-size:13px;color:var(--sub);margin:0 0 12px}
+.modal{position:fixed;inset:0;z-index:9;display:grid;place-items:end center;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.sheet{background:var(--bg);color:var(--tx);border-radius:26px;padding:20px;max-width:420px;width:100%;max-height:90vh;overflow:auto}
+.sheet h2{margin:0 0 8px;font-size:20px}.sheet ol{padding-left:20px;margin:0 0 12px}.sheet li{margin-bottom:6px}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="stage">
+<h1>Depth Clock</h1>
+<canvas id="cv"></canvas>
+<div class="row"><button class="p" id="setwp">Set as wallpaper</button></div>
+<div class="row"><button id="save">Save PNG</button><button id="share">Share</button></div>
+</div>
+<div class="panel">
+<div id="guide" class="modal hide"><div class="sheet"><h2>Set as wallpaper</h2><ol id="gs"></ol><p class="note">Heads up: your phone still draws its own lock-screen clock on top. Use this as your Home Screen wallpaper, or hide the system clock if your phone allows it (on Samsung: Clock style, then None).</p><button class="p" onclick="$('guide').classList.add('hide')">Done</button></div></div>
+<div class="tabs" id="tabs"></div>
+<div id="body"></div>
+<p class="note">To set it: save the PNG, open it in Photos or Gallery, then Set as Wallpaper (Lock Screen). Browsers can’t change wallpapers directly, so the image is exported at phone size.</p>
+</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const cv=$('cv'),c=cv.getContext('2d');
+const FAM={sans:'-apple-system,"SF Pro Display","Segoe UI",Roboto,Helvetica,Arial,sans-serif',round:'ui-rounded,"SF Pro Rounded","Nunito","Varela Round",system-ui,sans-serif',serif:'"New York",ui-serif,Georgia,"Times New Roman",serif',mono:'ui-monospace,Menlo,Consolas,monospace'};
+const S={size:'1080x2340',zoom:1,dim:.1,style:'liquid',font:'sans',weight:700,sz:.44,y:.27,stack:1,date:1,h24:0,sx:1,sy:1,x:.5,dpos:'above',frost:.5,tint:'#ffffff',tint2:'#ff7ab8',time:'',mode:'stretch',brush:70,soft:18,overlay:1};
+let CB=null,W=1080,H=2340,imgC,iw,ih,mask,mctx,cut,cctx,s=1,ox=0,oy=0,T,t,B1,b1,B2,b2,O,o,exporting=false;
+const mk=(w,h)=>{const e=document.createElement('canvas');e.width=w;e.height=h;return e};
+function setSize(v){[W,H]=v.split('x').map(Number);cv.width=W;cv.height=H;T=mk(W,H);t=T.getContext('2d');B1=mk(W/5|0,H/5|0);b1=B1.getContext('2d');B2=mk(W/22|0,H/22|0);b2=B2.getContext('2d');O=mk(W,H);o=O.getContext('2d');if(imgC){S.zoom=1;fit()}}
+function setImage(src){imgC=src;iw=src.width;ih=src.height;mask=mk(iw,ih);mctx=mask.getContext('2d');cut=mk(iw,ih);cctx=cut.getContext('2d');S.zoom=1;fit();upCut()}
+function fit(){const cover=Math.max(W/iw,H/ih);s=cover*S.zoom;ox=(W-iw*s)/2;oy=(H-ih*s)/2;R()}
+function setZoom(z){const cover=Math.max(W/iw,H/ih),ix=(W/2-ox)/s,iy=(H/2-oy)/s;S.zoom=Math.max(1,Math.min(6,z));s=cover*S.zoom;ox=W/2-ix*s;oy=H/2-iy*s;clamp();R()}
+function clamp(){ox=Math.min(0,Math.max(W-iw*s,ox));oy=Math.min(0,Math.max(H-ih*s,oy))}
+function upCut(){cctx.globalCompositeOperation='source-over';cctx.clearRect(0,0,iw,ih);cctx.drawImage(imgC,0,0);cctx.globalCompositeOperation='destination-in';cctx.drawImage(mask,0,0);cctx.globalCompositeOperation='source-over'}
+function demo(){const a=mk(1200,1600),g=a.getContext('2d');let gr=g.createLinearGradient(0,0,0,1600);gr.addColorStop(0,'#2b1055');gr.addColorStop(.45,'#d1467b');gr.addColorStop(.75,'#ffb26b');gr.addColorStop(1,'#ffd9a0');g.fillStyle=gr;g.fillRect(0,0,1200,1600);g.fillStyle='rgba(255,240,200,.9)';g.beginPath();g.arc(840,980,150,0,7);g.fill();
+const poly=(x,col)=>{x.fillStyle=col;x.beginPath();x.moveTo(0,1600);x.lineTo(0,1150);x.lineTo(180,1000);x.lineTo(320,1120);x.lineTo(520,760);x.lineTo(720,1100);x.lineTo(880,930);x.lineTo(1200,1180);x.lineTo(1200,1600);x.fill()};
+g.fillStyle='#7a2f6b';g.beginPath();g.moveTo(0,1250);g.lineTo(300,1060);g.lineTo(650,1240);g.lineTo(950,1030);g.lineTo(1200,1260);g.lineTo(1200,1600);g.lineTo(0,1600);g.fill();poly(g,'#1a0b2e');setImage(a);poly(mctx,'#fff');upCut();R()}
+function loadFile(f){const im=new Image();im.onload=()=>{const k=Math.min(1,1800/Math.max(im.width,im.height)),a=mk(im.width*k|0,im.height*k|0);a.getContext('2d').drawImage(im,0,0,a.width,a.height);setImage(a);URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(f)}
+const rgb=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));const rgba=(h,a)=>`rgba(${rgb(h)},${a})`;
+function clock(){
+const d=new Date();let hh=d.getHours(),mm=d.getMinutes();if(S.time)[hh,mm]=S.time.split(':').map(Number);
+const hs=S.h24?String(hh).padStart(2,'0'):String(hh%12||12),ms=String(mm).padStart(2,'0');
+const lines=S.stack?[hs,ms]:[hs+':'+ms],fam=FAM[S.font];let px=W*S.sz;
+t.font=`${S.weight} ${px}px ${fam}`;const mw=Math.max(...lines.map(l=>t.measureText(l).width));if(mw*S.sx>W*.94)px*=W*.94/(mw*S.sx);
+const f=`${S.weight} ${px}px ${fam}`,lh=px*.86,y0=H*S.y-(lines.length-1)*lh/2;
+const run=(g,m)=>{g.save();g.translate(W*S.x,cc);g.scale(S.sx,S.sy);g.translate(-W*S.x,-cc);g.font=f;g.textAlign='center';g.textBaseline='middle';lines.forEach((l,i)=>g[m](l,W*S.x,y0+i*lh));g.restore()};
+const cc=H*S.y,top=cc+(y0-px*.5-cc)*S.sy,bot=cc+(y0+(lines.length-.5)*lh-cc)*S.sy;CB={cx:W*S.x,w:mw*S.sx,w0:mw,h0:(bot-top)/S.sy,top,bot};
+if(S.date){const dp=W*.05;c.save();c.font=`600 ${dp}px ${fam}`;c.textAlign='center';c.textBaseline='alphabetic';c.fillStyle=rgba(S.tint,.88);c.shadowColor='rgba(0,0,0,.3)';c.shadowBlur=dp*.4;c.fillText(d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}),W*S.x,S.dpos==='below'?bot+dp*1.5:top-dp*.2);c.restore()}
+c.save();c.lineJoin='round';
+if(S.style==='liquid'){
+const cx=W*S.x,cy=(top+bot)/2,k=1.07,bw=B1.width,bh=B1.height,dd=px*.022;
+b1.clearRect(0,0,bw,bh);b1.drawImage(cv,0,0,bw,bh);b2.drawImage(B1,0,0,B2.width,B2.height);
+t.globalCompositeOperation='source-over';t.clearRect(0,0,W,H);
+t.drawImage(B1,0,0,bw,bh,cx-cx*k,cy-cy*k,W*k,H*k);t.globalAlpha=.4;t.drawImage(B2,0,0,W,H);t.globalAlpha=1;
+t.globalCompositeOperation='destination-in';t.fillStyle='#000';run(t,'fillText');
+t.globalCompositeOperation='source-atop';t.lineJoin='round';
+t.fillStyle=rgba(S.tint,.1+S.frost*.28);t.fillRect(0,0,W,H);
+const lg=t.createLinearGradient(0,top,0,bot);lg.addColorStop(0,'rgba(255,255,255,.45)');lg.addColorStop(.45,'rgba(255,255,255,0)');lg.addColorStop(1,'rgba(255,255,255,.2)');t.fillStyle=lg;t.fillRect(0,0,W,H);
+[[.11,.1],[.06,.2],[.028,.4]].forEach(([w,a])=>{t.strokeStyle=`rgba(255,255,255,${a})`;t.lineWidth=px*w;run(t,'strokeText')});
+t.save();t.translate(-dd,-dd);t.strokeStyle='rgba(0,0,0,.22)';t.lineWidth=px*.05;run(t,'strokeText');t.restore();
+t.save();t.translate(dd,dd);t.strokeStyle='rgba(255,255,255,.55)';t.lineWidth=px*.03;run(t,'strokeText');t.restore();
+t.globalCompositeOperation='source-over';
+c.shadowColor='rgba(0,0,0,.3)';c.shadowBlur=px*.1;c.shadowOffsetY=px*.035;c.drawImage(T,0,0);c.shadowColor='transparent';
+const rg=c.createLinearGradient(W*.1,top,W*.9,bot);rg.addColorStop(0,'rgba(255,255,255,.95)');rg.addColorStop(.5,'rgba(255,255,255,.12)');rg.addColorStop(1,'rgba(255,255,255,.65)');c.strokeStyle=rg;c.lineWidth=Math.max(2,px*.009);run(c,'strokeText')}
+else if(S.style==='glass'){
+b1.drawImage(cv,0,0,B1.width,B1.height);b2.drawImage(B1,0,0,B2.width,B2.height);b1.clearRect(0,0,B1.width,B1.height);b1.drawImage(B2,0,0,B1.width,B1.height);
+t.globalCompositeOperation='source-over';t.clearRect(0,0,W,H);t.drawImage(B1,0,0,W,H);
+t.globalCompositeOperation='destination-in';t.fillStyle='#000';run(t,'fillText');
+t.globalCompositeOperation='source-atop';t.fillStyle=rgba(S.tint,.08+S.frost*.4);t.fillRect(0,0,W,H);
+const gr=t.createLinearGradient(0,top,0,bot);gr.addColorStop(0,'rgba(255,255,255,.55)');gr.addColorStop(.5,'rgba(255,255,255,.06)');gr.addColorStop(1,'rgba(255,255,255,.28)');t.fillStyle=gr;t.fillRect(0,0,W,H);t.globalCompositeOperation='source-over';
+c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=px*.12;c.shadowOffsetY=px*.04;c.drawImage(T,0,0);c.shadowColor='transparent';
+const sg=c.createLinearGradient(0,top,0,bot);sg.addColorStop(0,'rgba(255,255,255,.95)');sg.addColorStop(.5,'rgba(255,255,255,.2)');sg.addColorStop(1,'rgba(255,255,255,.6)');c.strokeStyle=sg;c.lineWidth=Math.max(2,px*.012);run(c,'strokeText')}
+else if(S.style==='solidglass'){
+const cx=W*S.x,cy=(top+bot)/2,k=1.16,bw=B1.width,bh=B1.height,dd=px*.018,tc=rgb(S.tint).map(v=>v/255),col=v=>`rgb(${Math.round(v*tc[0])},${Math.round((v+2)*tc[1])},${Math.round((v+3)*tc[2])})`,al=Math.min(1,.5+S.frost*.45);
+c.font=`${S.weight} ${px}px ${fam}`;c.textBaseline='middle';const mt=c.measureText(lines[0]),asc=mt.actualBoundingBoxAscent||px*.36,dsc=mt.actualBoundingBoxDescent||px*.36;
+b1.clearRect(0,0,bw,bh);b1.drawImage(cv,0,0,bw,bh);b2.drawImage(B1,0,0,B2.width,B2.height);
+const body=(g,i)=>{const yc=y0+i*lh,gr=g.createLinearGradient(0,yc-asc,0,yc+dsc);[[0,154],[.14,143],[.3,125],[.45,103],[.55,88],[.63,90],[.8,99],[1,108]].forEach(([p,v])=>gr.addColorStop(p,col(v)));return gr};
+const gloss=(g,i)=>{const yc=y0+i*lh,gr=g.createLinearGradient(0,yc-asc,0,yc+dsc);gr.addColorStop(0,'rgba(255,255,255,.4)');gr.addColorStop(.28,'rgba(255,255,255,.08)');gr.addColorStop(.52,'rgba(255,255,255,0)');gr.addColorStop(.86,'rgba(255,255,255,.1)');gr.addColorStop(1,'rgba(255,255,255,.3)');return gr};
+const fillL=(g,fn)=>{g.save();g.translate(W*S.x,cc);g.scale(S.sx,S.sy);g.translate(-W*S.x,-cc);g.font=f;g.textAlign='center';g.textBaseline='middle';lines.forEach((l,i)=>{g.fillStyle=fn(g,i);g.fillText(l,W*S.x,y0+i*lh)});g.restore()};
+t.globalCompositeOperation='source-over';t.globalAlpha=1;t.clearRect(0,0,W,H);
+t.drawImage(B1,0,0,bw,bh,cx-cx*k,cy-cy*k,W*k,H*k);t.globalAlpha=.7;t.drawImage(B2,0,0,B2.width,B2.height,cx-cx*k,cy-cy*k,W*k,H*k);t.globalAlpha=1;
+t.globalCompositeOperation='destination-in';t.fillStyle='#000';run(t,'fillText');
+t.globalCompositeOperation='source-atop';t.lineJoin='round';
+t.globalAlpha=al;fillL(t,body);t.globalAlpha=1;
+fillL(t,gloss);
+t.save();t.translate(-dd*.8,-dd*.8);t.strokeStyle='rgba(0,0,0,.3)';t.lineWidth=px*.05;run(t,'strokeText');t.restore();
+t.save();t.translate(dd*.8,dd*.8);t.strokeStyle='rgba(255,255,255,.36)';t.lineWidth=px*.036;run(t,'strokeText');t.restore();
+const rg=t.createLinearGradient(CB.cx-CB.w/2,0,CB.cx+CB.w/2,0);rg.addColorStop(0,'rgba(255,255,255,.35)');rg.addColorStop(1,'rgba(255,255,255,.8)');
+t.strokeStyle=rg;t.lineWidth=px*.024;run(t,'strokeText');
+t.globalCompositeOperation='source-over';
+c.save();c.shadowColor='rgba(0,0,0,.5)';c.shadowBlur=px*.12;c.shadowOffsetY=px*.045;c.strokeStyle='rgba(0,0,0,.3)';c.lineWidth=px*.016;run(c,'strokeText');c.restore();
+c.drawImage(T,0,0)}
+else if(S.style==='solid'){c.fillStyle=rgba(S.tint,.45+S.frost*.55);run(c,'fillText')}
+else if(S.style==='outline'){c.strokeStyle=rgba(S.tint,.95);c.lineWidth=px*.018;run(c,'strokeText')}
+else if(S.style==='gradient'){const g=c.createLinearGradient(0,top,0,bot);g.addColorStop(0,S.tint);g.addColorStop(1,S.tint2);c.fillStyle=g;c.shadowColor='rgba(0,0,0,.3)';c.shadowBlur=px*.1;run(c,'fillText')}
+else{c.shadowColor=S.tint2;c.shadowBlur=px*.18;c.strokeStyle=S.tint2;c.lineWidth=px*.02;run(c,'strokeText');c.shadowBlur=px*.06;c.fillStyle=rgba(S.tint,.95);run(c,'fillText')}
+c.restore()}
+function render(){
+c.clearRect(0,0,W,H);c.fillStyle='#000';c.fillRect(0,0,W,H);
+if(!imgC)return;
+c.drawImage(imgC,ox,oy,iw*s,ih*s);c.fillStyle=`rgba(0,0,0,${S.dim})`;c.fillRect(0,0,W,H);
+clock();c.drawImage(cut,ox,oy,iw*s,ih*s);
+if(S.mode==='stretch'&&!exporting&&CB){const x1=CB.cx+CB.w/2;c.save();c.setLineDash([14,10]);c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=3;c.strokeRect(CB.cx-CB.w/2,CB.top,CB.w,CB.bot-CB.top);c.setLineDash([]);c.fillStyle='#fff';c.shadowColor='rgba(0,0,0,.4)';c.shadowBlur=12;c.beginPath();c.arc(x1,CB.bot,26,0,7);c.fill();c.restore()}
+if((S.mode==='paint'||S.mode==='erase')&&S.overlay&&!exporting){o.clearRect(0,0,W,H);o.globalCompositeOperation='source-over';o.drawImage(mask,ox,oy,iw*s,ih*s);o.globalCompositeOperation='source-in';o.fillStyle='#ff2d55';o.fillRect(0,0,W,H);c.globalAlpha=.45;c.drawImage(O,0,0);c.globalAlpha=1}}
+let q=0;function R(){if(!q){q=1;requestAnimationFrame(()=>{q=0;render()})}}
+const P=new Map();let last,pd=0,drag='p';
+const pt=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}};
+const dist=()=>{const [a,b]=[...P.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
+function paint(a,b){if(!imgC)return;const g=mctx;g.save();g.globalCompositeOperation=S.mode==='erase'?'destination-out':'source-over';g.strokeStyle=g.shadowColor='#fff';g.shadowBlur=S.soft/s;g.lineWidth=S.brush/s;g.lineCap='round';g.beginPath();g.moveTo((a.x-ox)/s,(a.y-oy)/s);g.lineTo((b.x-ox)/s+.01,(b.y-oy)/s);g.stroke();g.restore();upCut();R()}
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const p=pt(e);P.set(e.pointerId,p);if(P.size===2)pd=dist();else{last=p;drag='p';if(S.mode==='stretch'&&CB){if(Math.hypot(p.x-(CB.cx+CB.w/2),p.y-CB.bot)<70)drag='h';else if(Math.abs(p.x-CB.cx)<CB.w/2&&p.y>CB.top&&p.y<CB.bot)drag='m'}if(S.mode==='paint'||S.mode==='erase')paint(p,p)}});
+cv.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;const p=pt(e);P.set(e.pointerId,p);
+if(P.size===2){const d=dist();if(pd)setZoom(S.zoom*d/pd);pd=d;sync('zoom')}
+else{if(S.mode==='move'){ox+=p.x-last.x;oy+=p.y-last.y;clamp();R()}else if(S.mode==='stretch'){if(drag==='h'&&CB){S.sy=Math.max(.5,Math.min(3,S.sy+(p.y-last.y)*2/CB.h0));S.sx=Math.max(.6,Math.min(1.6,S.sx+(p.x-last.x)*2/CB.w0));sync('sx');sync('sy');R()}else if(drag==='m'){S.x=Math.max(.1,Math.min(.9,S.x+(p.x-last.x)/W));S.y=Math.max(.08,Math.min(.8,S.y+(p.y-last.y)/H));sync('x');sync('y');R()}else{ox+=p.x-last.x;oy+=p.y-last.y;clamp();R()}}else paint(last,p);last=p}});
+['pointerup','pointercancel'].forEach(n=>cv.addEventListener(n,e=>{P.delete(e.pointerId);pd=0;last=P.size?[...P.values()][0]:null}));
+cv.addEventListener('wheel',e=>{e.preventDefault();setZoom(S.zoom*(e.deltaY<0?1.06:.94));sync('zoom')},{passive:false});
+const TABS={Photo:[['file','Upload photo'],['seg','size','Wallpaper size',[['1080x2340','1080×2340'],['1080x1920','1080×1920'],['1290x2796','1290×2796']]],['range','zoom','Zoom',1,6,.01],['range','dim','Dim background',0,.7,.01],['btn','Use sample','demo']],
+Clock:[['tog','date','Show date'],['seg','dpos','Date position',[['above','Above'],['below','Below']]],['pos'],['seg','mode','Drag on preview',[['stretch','Edit clock'],['move','Move photo']]],['note','In Edit clock mode, drag the clock to move it and drag the round handle to stretch it. Drag anywhere else to move the photo, and pinch to zoom it.'],['seg','style','Style',[['liquid','Liquid'],['glass','Glass'],['solidglass','Solid glass'],['solid','Solid'],['outline','Outline'],['gradient','Gradient'],['neon','Neon']]],['seg','font','Font',[['sans','Sans'],['round','Rounded'],['serif','Serif'],['mono','Mono']]],['range','weight','Weight',100,900,100],['range','sz','Size',.2,.7,.01],['range','sy','Stretch height',.5,3,.01],['range','sx','Stretch width',.6,1.6,.01],['btn','Reset stretch','rs'],['range','y','Vertical position',.08,.8,.005],['range','x','Horizontal position',.1,.9,.005],['range','frost','Frost / opacity',0,1,.01],['color','tint','Tint'],['color','tint2','Accent (gradient, neon)'],['tog','stack','Stacked layout'],['tog','h24','24-hour'],['time','time','Fixed time (empty = live)']],
+Subject:[['note','Choose Paint, then brush over the person or object that should stand in front of the clock. Use Erase to fix edges. Switch to Move to reposition the photo.'],['seg','mode','Tool',[['stretch','Edit clock'],['move','Move photo'],['paint','Paint'],['erase','Erase']]],['range','brush','Brush size',20,220,1],['range','soft','Edge softness',0,60,1],['tog','overlay','Show mask overlay'],['btn','Clear subject','clear']]};
+const PRE=[['Top stacked',{x:.5,y:.22,sz:.44,stack:1}],['Top line',{x:.5,y:.14,sz:.3,stack:0}],['Centered',{x:.5,y:.5,sz:.5,stack:1}],['Bottom',{x:.5,y:.76,sz:.44,stack:1}],['Left',{x:.3,y:.3,sz:.36,stack:1}],['Right',{x:.7,y:.3,sz:.36,stack:1}],['Giant',{x:.5,y:.42,sz:.7,stack:1}]];
+const sync=k=>{const e=document.querySelector(`[data-k="${k}"]`);if(e)e.value=S[k]};
+let tab='Clock';
+function build(){const tb=$('tabs');tb.innerHTML='';Object.keys(TABS).forEach(n=>{const b=document.createElement('button');b.textContent=n;b.className=n===tab?'on':'';b.onclick=()=>{tab=n;build()};tb.appendChild(b)});
+const body=$('body');body.innerHTML='';TABS[tab].forEach(d=>{const w=document.createElement('div');w.className='f';const T0=d[0];
+if(T0==='note'){w.className='note';w.textContent=d[1]}
+else if(T0==='file'){const b=document.createElement('button');b.className='p';b.textContent=d[1];const i=document.createElement('input');i.type='file';i.accept='image/*';i.hidden=true;i.onchange=()=>i.files[0]&&loadFile(i.files[0]);b.onclick=()=>i.click();w.append(b,i)}
+else if(T0==='btn'){const b=document.createElement('button');b.textContent=d[1];b.onclick=()=>{if(d[2]==='demo')demo();else if(d[2]==='rs'){S.sx=S.sy=1;build();R()}else{mctx.clearRect(0,0,iw,ih);upCut();R()}};w.appendChild(b)}
+else if(T0==='pos'){const l=document.createElement('label');l.textContent='Position style';const sg=document.createElement('div');sg.className='seg';PRE.forEach(([n,v])=>{const b=document.createElement('button');b.textContent=n;b.style.flex='1 1 30%';b.onclick=()=>{Object.assign(S,{sx:1,sy:1},v);build();R()};sg.appendChild(b)});w.append(l,sg)}
+else if(T0==='seg'){const k=d[1],l=document.createElement('label');l.textContent=d[2];const sg=document.createElement('div');sg.className='seg';d[3].forEach(([v,n])=>{const b=document.createElement('button');b.textContent=n;b.className=S[k]===v?'on':'';b.onclick=()=>{S[k]=v;if(k==='size')setSize(v);R();[...sg.children].forEach(x=>x.className='');b.className='on'};sg.appendChild(b)});w.append(l,sg)}
+else if(T0==='tog'){w.className='f tg';const l=document.createElement('span');l.textContent=d[2];const i=document.createElement('input');i.type='checkbox';i.checked=!!S[d[1]];i.onchange=()=>{S[d[1]]=i.checked?1:0;R()};w.append(l,i)}
+else{const k=d[1],l=document.createElement('label');l.textContent=d[2];const i=document.createElement('input');i.dataset.k=k;if(T0==='range'){i.type='range';i.min=d[3];i.max=d[4];i.step=d[5]}else i.type=T0;i.value=S[k];i.oninput=()=>{if(k==='zoom'){setZoom(+i.value)}else{S[k]=T0==='range'?+i.value:i.value;R()}};w.append(l,i)}
+body.appendChild(w)})}
+function blob(){exporting=true;render();return new Promise(r=>cv.toBlob(b=>{exporting=false;R();r(b)},'image/png'))}
+$('save').onclick=async()=>{dl(await blob())};
+$('share').onclick=async()=>{if(NATIVE){return dl(await blob())}const b=await blob(),f=new File([b],'depth-clock-wallpaper.png',{type:'image/png'});try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else $('save').click()}catch(e){}};
+const CAP=window.Capacitor,NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform());
+const FS=NATIVE?CAP.registerPlugin('Filesystem'):null,SH=NATIVE?CAP.registerPlugin('Share'):null;
+const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(b)});
+async function nativeFile(b,dir){const w=await FS.writeFile({path:'depth-clock-wallpaper.png',data:await b64(b),directory:dir,recursive:true});return w.uri}
+async function dl(b){
+ if(NATIVE){try{const u=await nativeFile(b,'CACHE');await SH.share({title:'Depth Clock wallpaper',files:[u]});return true}catch(e){return false}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='depth-clock-wallpaper.png';a.click();return true}
+function guide(){const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua),an=/Android/.test(ua);
+const st=ios?['In the share sheet, tap <b>Save Image</b>.','Open <b>Photos</b> and open the picture.','Tap <b>Share</b>, then <b>Use as Wallpaper</b>.','Tap <b>Add</b>, then choose Home Screen or Lock Screen.']:an?['The image was saved to your <b>Downloads</b> (or use Share and pick Gallery or Photos).','Open it in <b>Gallery</b> or <b>Google Photos</b>.','Tap the <b>⋮ menu</b>, then <b>Set as wallpaper</b> (or <b>Use as</b>).','Choose Home screen, Lock screen or both.']:['The image was downloaded.','Send it to your phone (AirDrop, WhatsApp, email or cloud).','Open it in Photos or Gallery and choose <b>Set as wallpaper</b>.'];
+$('gs').innerHTML=st.map(x=>'<li>'+x+'</li>').join('');$('guide').classList.remove('hide')}
+$('setwp').onclick=async()=>{const b=await blob(),f=new File([b],'depth-clock-wallpaper.png',{type:'image/png'}),ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
+if(!NATIVE&&ios&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}}else{await dl(b)}guide()};
+setSize(S.size);build();demo();setInterval(()=>{if(!S.time)R()},5000);
+</script>
+</body>
+</html>

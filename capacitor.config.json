@@ -1,0 +1,6 @@
+{
+  "appId": "com.bhumika.depthclock",
+  "appName": "Depth Clock",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}
